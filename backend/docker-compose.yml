@@ -1,0 +1,18 @@
+# Local stand-ins for Azure Database for PostgreSQL and Azure Blob Storage.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck --disableTelemetry
+    ports: ['127.0.0.1:10000:10000']
+    volumes: ['azurite:/data']
+volumes:
+  postgres:
+  azurite:
