@@ -8,6 +8,9 @@ import { buildPlan } from './plan.js';
 import { buildSchedule, continuesAfter, type AppointmentRow, type MedicineRow } from './schedule.js';
 import type { Storage } from './storage.js';
 
+/** The launch countries. They write numeric dates in a different order. */
+const countryOf = (phone: string) => (phone.startsWith('+91') ? 'India' : phone.startsWith('+1') ? 'the United States' : '');
+
 const EXTENSION: Record<PageType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -149,7 +152,11 @@ export class Prescriptions {
   private read(id: string, pages: PageFile[], scannedOn: string): void {
     const job = (async () => {
       try {
-        const extraction = await this.extract(pages, scannedOn);
+        const { rows } = await this.db.query(
+          `select u.phone from users u join prescriptions p on p.user_id = u.id where p.id = $1`,
+          [id],
+        );
+        const extraction = await this.extract(pages, scannedOn, countryOf(rows[0]?.phone ?? ''));
         await this.saveExtraction(id, extraction, scannedOn);
       } catch (error) {
         await this.fail(id, error);

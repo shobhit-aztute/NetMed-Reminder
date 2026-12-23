@@ -37,17 +37,18 @@ const good = { stop: 'end_turn', text: JSON.stringify(extraction()) };
 describe('createExtractor', () => {
   it('sends every page and returns the typed result', async () => {
     const extract = await claudeThatReplies(good);
-    const result = await extract([page, { ...page, contentType: 'application/pdf' }], '2026-03-02');
+    const result = await extract([page, { ...page, contentType: 'application/pdf' }], '2026-03-02', 'India');
     expect(result.medicines[0]!.name).toBe('Amoxicillin');
     const { body } = requests[0];
     expect(body.messages[0].content.map((c: any) => c.type)).toEqual(['image', 'document', 'text']);
     expect(body.messages[0].content[0].source).toEqual({ type: 'base64', media_type: 'image/jpeg', data: page.data.toString('base64') });
+    expect(body.messages[0].content[2].text).toBe('Scanned on 2026-03-02. The patient is likely in India. Transcribe this prescription.');
     expect(body.output_config.format.type).toBe('json_schema');
   });
 
   it('sends a schema the API accepts', async () => {
     const extract = await claudeThatReplies(good);
-    await extract([page], '2026-03-02');
+    await extract([page], '2026-03-02', 'India');
     const schema = JSON.stringify(requests[0].body.output_config.format.schema);
     expect(schema).not.toMatch(/"(minimum|maximum|minLength|maxLength|pattern|nullable)"/);
     // The API limits how many fields can be a value or null.
@@ -56,16 +57,16 @@ describe('createExtractor', () => {
 
   it('tries again when the output misses the schema', async () => {
     const extract = await claudeThatReplies({ stop: 'schema_enforcement_failed', text: '{"is_pres' }, good);
-    await expect(extract([page], '2026-03-02')).resolves.toMatchObject({ patient_name: 'Test Patient' });
+    await expect(extract([page], '2026-03-02', 'India')).resolves.toMatchObject({ patient_name: 'Test Patient' });
     expect(requests).toHaveLength(2);
   });
 
   it('gives a clear error for a refusal, a cut-off reply and a photo of something else', async () => {
-    await expect((await claudeThatReplies({ stop: 'refusal', text: '' }))([page], '2026-03-02')).rejects.toMatchObject({ code: 'unreadable' });
+    await expect((await claudeThatReplies({ stop: 'refusal', text: '' }))([page], '2026-03-02', 'India')).rejects.toMatchObject({ code: 'unreadable' });
     server.close();
-    await expect((await claudeThatReplies({ stop: 'max_tokens', text: '{"is_pres' }))([page], '2026-03-02')).rejects.toMatchObject({ code: 'unreadable' });
+    await expect((await claudeThatReplies({ stop: 'max_tokens', text: '{"is_pres' }))([page], '2026-03-02', 'India')).rejects.toMatchObject({ code: 'unreadable' });
     server.close();
     const other = { stop: 'end_turn', text: JSON.stringify(extraction({ is_prescription: false })) };
-    await expect((await claudeThatReplies(other))([page], '2026-03-02')).rejects.toMatchObject({ code: 'not_a_prescription' });
+    await expect((await claudeThatReplies(other))([page], '2026-03-02', 'India')).rejects.toMatchObject({ code: 'not_a_prescription' });
   });
 });

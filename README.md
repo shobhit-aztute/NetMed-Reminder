@@ -66,7 +66,9 @@ The tests use stand-ins for Claude and SMS, so they cost nothing. They do not me
 
 1. **Database:** create an Azure Database for PostgreSQL. Set `DATABASE_URL` and `DATABASE_SSL=true`. Tables are created when the API starts.
 2. **Storage:** create a storage account. Either set `AZURE_STORAGE_CONNECTION_STRING`, or set `AZURE_STORAGE_ACCOUNT_URL` and give the API's managed identity the *Storage Blob Data Contributor* role.
-3. **SMS:** create a Twilio Verify service, set `OTP_PROVIDER=twilio` and the three `TWILIO_` values, and list your countries in `ALLOWED_DIAL_CODES` to prevent SMS fraud.
+3. **SMS:** create a Twilio Verify service, set `OTP_PROVIDER=twilio` and the three `TWILIO_` values, and list your countries in `ALLOWED_DIAL_CODES` to prevent SMS fraud. The example allows India and the US.
+   - US: Verify needs no A2P 10DLC registration when it sends from [Twilio's own pool of numbers](https://www.twilio.com/en-us/blog/migrate-programmable-messaging-to-verify).
+   - India: Twilio's international route needs no registration. Sending under your own sender name needs [DLT registration of your company](https://www.twilio.com/en-us/guidelines/in/sms), and Twilio then takes about 10 business days. Confirm with Twilio which route your Verify service uses.
 4. **API:** build `backend/Dockerfile` and run it on Azure App Service or Container Apps, with `NODE_ENV=production` and `TRUST_PROXY=true`. Run one instance: request limits and scans in progress are kept in memory.
 5. **App:** set `EXPO_PUBLIC_API_URL` to the https address of the API, then run `npx eas-cli@latest build --profile production --platform all`. The app id is `com.netmedreminder.app` in `mobile/app.json`. It can't be changed after the first store release.
 

@@ -23,10 +23,10 @@ const storage = new AzureStorage({
 let db: Db;
 let app: Awaited<ReturnType<typeof buildApp>>['app'];
 let prescriptions: Awaited<ReturnType<typeof buildApp>>['prescriptions'];
-let read: (pages: PageFile[]) => Promise<Extraction>;
+let read: (pages: PageFile[], country: string) => Promise<Extraction>;
 
 const build = () =>
-  buildApp({ db, storage, otp: new DevOtp('123456'), extract: (pages) => read(pages), jwtSecret: 'x'.repeat(32), allowedDialCodes: ['+91', '+1'] });
+  buildApp({ db, storage, otp: new DevOtp('123456'), extract: (pages, _scannedOn, country) => read(pages, country), jwtSecret: 'x'.repeat(32), allowedDialCodes: ['+91', '+1'] });
 
 beforeAll(async () => {
   const admin = createDb(URL, false);
@@ -163,6 +163,14 @@ describe('prescriptions', () => {
 
     await user.call('PUT', `/appointments/${scanned.appointments[0].id}/done`, { done: true });
     expect((await schedule()).find((i: any) => i.type === 'lab').status).toBe('done');
+  });
+
+  it('passes on the country, because India and the US order dates differently', async () => {
+    const seen: string[] = [];
+    read = async (_pages, country) => (seen.push(country), extraction());
+    await scan(await login('+919333333333'));
+    await scan(await login('+12025550123'));
+    expect(seen).toEqual(['India', 'the United States']);
   });
 
   it('refuses a review that would leave a medicine without a reminder time', async () => {
